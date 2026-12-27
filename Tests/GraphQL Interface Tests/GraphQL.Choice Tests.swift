@@ -174,6 +174,29 @@
         }
 
         @Test
+        func `a request is sent once, and what cannot be written or read is the caller's own failure`() async throws {
+            enum Refused: Swift.Error { case unwritable, unreadable, lost }
+            let choice = GraphQL.Fields<Query>().product(id: "7") { $0.name }
+            var sent: [GraphQL.Request] = []
+            let reply = try await choice.send(.query, named: "product", unwritable: Refused.unwritable, unreadable: .unreadable) { request throws(Refused) in
+                sent.append(request)
+                return ["data": ["product": ["name": "Cup"]]]
+            }
+            #expect(try reply.get() == "Cup")
+            #expect(sent == [try choice.request(named: "product")])
+            await #expect(throws: Refused.unreadable) {
+                try await choice.send(unwritable: Refused.unwritable, unreadable: .unreadable) { _ throws(Refused) in [] }
+            }
+            await #expect(throws: Refused.lost) {
+                try await choice.send(unwritable: Refused.unwritable, unreadable: .unreadable) { _ throws(Refused) in throw .lost }
+            }
+            let endless = GraphQL.Choice<Query, String>("ratio", [.init("of", .named("Float"), Double.nan)])
+            await #expect(throws: Refused.unwritable) {
+                try await endless.send(unwritable: Refused.unwritable, unreadable: .unreadable) { _ throws(Refused) in throw .lost }
+            }
+        }
+
+        @Test
         func `a reply without a chosen field, without data or with null for a required value is refused`() throws {
             let choice = GraphQL.Fields<Query>().product(id: "7") { $0.name }
             for text in ["{}", "[]", #"{"data":null}"#, #"{"data":{}}"#, #"{"data":{"product":{}}}"#, #"{"data":{"product":{"name":null}}}"#] {

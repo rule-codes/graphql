@@ -10,9 +10,9 @@
 
             public var operationName: String?
 
-            public var variables: [String: JSON]
+            public var variables: JSON?
 
-            public init(query: String, operationName: String? = nil, variables: [String: JSON] = [:]) {
+            public init(query: String, operationName: String? = nil, variables: JSON? = nil) {
                 self.query = query
                 self.operationName = operationName
                 self.variables = variables
@@ -25,9 +25,7 @@
         public var json: JSON {
             var members: [(String, JSON)] = [("query", .string(query))]
             if let operationName { members.append(("operationName", .string(operationName))) }
-            if !variables.isEmpty {
-                members.append(("variables", .object(variables.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })))
-            }
+            if let variables { members.append(("variables", variables)) }
             return .object(members)
         }
     }

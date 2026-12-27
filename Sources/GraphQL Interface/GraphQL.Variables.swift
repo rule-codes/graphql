@@ -8,7 +8,9 @@
 
             private(set) var stated: [GraphQL.Variable] = []
 
-            private(set) var values: [String: JSON] = [:]
+            private(set) var values: [(String, JSON)] = []
+
+            private var names: Set<String> = []
         }
     }
 
@@ -17,11 +19,11 @@
         mutating func add(_ parameter: GraphQL.Parameter, _ json: JSON) -> String {
             var name = parameter.name
             var number = 2
-            while values[name] != nil {
+            while !names.insert(name).inserted {
                 name = "\(parameter.name)_\(number)"
                 number += 1
             }
-            values[name] = json
+            values.append((name, json))
             stated.append(GraphQL.Variable(name: name, type: parameter.type))
             return name
         }

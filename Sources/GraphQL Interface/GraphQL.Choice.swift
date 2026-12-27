@@ -79,12 +79,34 @@
             var variables = GraphQL.Variables()
             let selections = try GraphQL.Node.selections(nodes, &variables)
             let operation = GraphQL.Operation(kind: kind, name: name, variables: variables.stated, selections: selections)
-            return GraphQL.Request(query: "\(GraphQL.Definition.operation(operation))", operationName: name, variables: variables.values)
+            let values = variables.values
+            return GraphQL.Request(query: "\(GraphQL.Definition.operation(operation))", operationName: name, variables: values.isEmpty ? nil : .object(values))
         }
 
         public func reply(_ json: JSON) throws(JSON.Error) -> GraphQL.Reply<Value> {
             let reader = reader
             return try GraphQL.Reply(json) { (data: JSON) throws(JSON.Error) in try reader.read(data) }
+        }
+
+        public func send<Failure>(
+            _ kind: GraphQL.Operation.Kind = .query,
+            named name: String? = nil,
+            unwritable: Failure,
+            unreadable: Failure,
+            over transport: (GraphQL.Request) async throws(Failure) -> JSON
+        ) async throws(Failure) -> GraphQL.Reply<Value> {
+            let request: GraphQL.Request
+            do throws(JSON.Error) {
+                request = try self.request(kind, named: name)
+            } catch {
+                throw unwritable
+            }
+            let json = try await transport(request)
+            do throws(JSON.Error) {
+                return try reply(json)
+            } catch {
+                throw unreadable
+            }
         }
     }
 #endif

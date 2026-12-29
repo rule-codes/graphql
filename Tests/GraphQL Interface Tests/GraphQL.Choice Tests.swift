@@ -173,6 +173,15 @@
             #expect("\(error)" == "product.image.0: late")
         }
 
+        @Test(arguments: [
+            #"{"message":"late"}"#,
+            #"{"message":"late","locations":[{"line":3,"column":5}],"path":["product",0],"extensions":{"code":"T"}}"#,
+        ])
+        func `an error is written as it is read`(text: String) throws {
+            let json = try JSON.parse(text)
+            #expect(try GraphQL.Error(json).json == json)
+        }
+
         @Test
         func `a request is sent once, and what cannot be written or read is the caller's own failure`() async throws {
             enum Refused: Swift.Error { case unwritable, unreadable, lost }

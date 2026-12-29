@@ -1,4 +1,5 @@
 #if Interface
+    import Cardinal
     public import GraphQL
     public import JSON
     public import Text
@@ -39,6 +40,25 @@
             errors.reserveCapacity(list.count)
             for entry in list { errors.append(try Self(entry)) }
             return errors
+        }
+
+        public var json: JSON {
+            var members: [(String, JSON)] = [("message", .string(message))]
+            if !locations.isEmpty {
+                let places = locations.map { JSON.object([("line", .number($0.line.underlying)), ("column", .number(UInt($0.column.underlying)))]) }
+                members.append(("locations", .array(places)))
+            }
+            if !path.isEmpty {
+                let steps = path.map { step in
+                    switch step {
+                    case .field(let name): JSON.string(name)
+                    case .index(let index): JSON.number(index)
+                    }
+                }
+                members.append(("path", .array(steps)))
+            }
+            if !extensions.isEmpty { members.append(("extensions", .object(extensions.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }))) }
+            return .object(members)
         }
 
         public init(_ json: JSON) throws(JSON.Error) {

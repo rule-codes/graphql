@@ -45,6 +45,7 @@ let package = Package(
             name: "GraphQL over HTTP",
             dependencies: [
                 .target(name: "GraphQL"),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Interface"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Interface"])),
                 .product(name: "Text", package: "text", condition: .when(traits: ["Interface"])),
             ]

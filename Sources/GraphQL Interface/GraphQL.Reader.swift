@@ -6,6 +6,7 @@
 
         public struct Reader<Value> {
 
+            @usableFromInline
             let read: (JSON) throws(JSON.Error) -> Value
 
             init(_ read: @escaping (JSON) throws(JSON.Error) -> Value) {

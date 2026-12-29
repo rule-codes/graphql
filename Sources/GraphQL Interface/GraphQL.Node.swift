@@ -4,7 +4,8 @@
 
     extension GraphQL {
 
-        indirect enum Node {
+        @usableFromInline
+        enum Node {
 
             case field(String, [GraphQL.Parameter], [Node]?)
 

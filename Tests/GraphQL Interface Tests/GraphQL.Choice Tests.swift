@@ -183,6 +183,12 @@
         }
 
         @Test
+        func `an error's extensions are written in the order of their names`() {
+            let error = GraphQL.Error(message: "late", extensions: ["b": 2, "a": 1, "c": 3])
+            #expect(error.json.serialize() == #"{"message":"late","extensions":{"a":1,"b":2,"c":3}}"#)
+        }
+
+        @Test
         func `a request is sent once, and what cannot be written or read is the caller's own failure`() async throws {
             enum Refused: Swift.Error { case unwritable, unreadable, lost }
             let choice = GraphQL.Fields<Query>().product(id: "7") { $0.name }

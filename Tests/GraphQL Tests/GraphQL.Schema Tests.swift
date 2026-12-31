@@ -59,3 +59,42 @@ extension `GraphQL.Schema Tests` {
         #expect(throws: error) { try GraphQL.Schema(document) }
     }
 }
+
+extension `GraphQL.Schema Tests` {
+
+    @Test
+    func `a directive is defined once, and an extension adds to its definition`() throws {
+        let schema = try Self.schema("directive @a on FIELD directive @b on FIELD extend directive @b @c type Query { a: Int }")
+        #expect(schema.directives.map(\.name) == ["a", "b"])
+        #expect(schema.directives.map { $0.directives.map(\.name) } == [[], ["c"]])
+        #expect(throws: GraphQL.Schema.Error.repeated("@a")) { try Self.schema("directive @a on FIELD directive @a on FIELD") }
+    }
+
+    @Test
+    func `an input is required when its type is and it has no initial value`() throws {
+        let schema = try Self.schema("input Filter { a: Int! b: Int! = 1 c: Int } type Query { a: Int }")
+        guard case .input(let inputs)? = schema["Filter"]?.kind else {
+            Issue.record("no input type")
+            return
+        }
+        #expect(inputs.map(\.type.isRequired) == [true, true, false])
+        #expect(inputs.map(\.isRequired) == [true, false, false])
+    }
+
+    @Test
+    func `a directive and a value print as they are written, and are read by name`() {
+        let directive = GraphQL.Directive("include", arguments: [.init("if", .boolean(true))])
+        #expect("\(directive)" == "@include(if: true)")
+        #expect(directive["if"] == .boolean(true))
+        #expect(directive["unless"] == nil)
+        #expect("\(GraphQL.Value.string("a"))" == "\"a\"")
+        #expect(GraphQL.Value.string("a").text == "a")
+        #expect(GraphQL.Value.null.text == nil)
+    }
+
+    @Test
+    func `a field answers under its alias, and else under its name`() {
+        #expect(GraphQL.Selection.Field(alias: "found", name: "product").key == "found")
+        #expect(GraphQL.Selection.Field(alias: nil, name: "product").key == "product")
+    }
+}

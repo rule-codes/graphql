@@ -29,4 +29,6 @@
             return .object(members)
         }
     }
+
+    extension GraphQL.Request: Swift.Sendable {}
 #endif
